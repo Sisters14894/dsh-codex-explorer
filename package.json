@@ -1,0 +1,35 @@
+{
+  "name": "dsh-codex-explorer",
+  "version": "0.2.0",
+  "description": "DSH web plugin: a Codex-style filesystem explorer tab for dsh-better-sidebar — browse the WHOLE disk (no workspace fence) and open any file the agent drops outside the session cwd. Previews: Markdown, Word/Excel/PowerPoint (docx/xls(x)/csv/ods/pptx), source code with syntax highlighting, images, PDF, HTML sandbox, audio/video.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "default": "./lib/client.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-runtime",
+        "@deepseek-ai/dsh-client-locale"
+      ],
+      "platform": "web"
+    }
+  },
+  "peerDependencies": {
+    "dsh-better-sidebar": ">=0.12.0",
+    "react": "^18.2.0"
+  }
+}
