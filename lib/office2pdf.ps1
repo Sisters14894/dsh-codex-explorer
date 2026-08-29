@@ -31,6 +31,17 @@ try {
         $officeApp.DisplayAlerts = 0
         $officeDoc = $officeApp.Documents.Open($InPath, $false, $true)
         if ($null -eq $officeDoc) { throw "could not open $InPath" }
+        # Word paginates lazily in the background; force full layout and wait
+        # until the page count stabilizes so the export never races it
+        # (equation-heavy documents are the slow ones).
+        $null = $officeDoc.Repaginate()
+        $last = -1
+        $stable = 0
+        for ($i = 0; $i -lt 40 -and $stable -lt 2; $i++) {
+            Start-Sleep -Milliseconds 250
+            $pages = $officeDoc.ComputeStatistics(2)  # wdStatisticPages
+            if ($pages -eq $last) { $stable = $stable + 1 } else { $stable = 0; $last = $pages }
+        }
         $officeDoc.SaveAs2($OutPath, 17)  # wdFormatPDF
     }
 } finally {
