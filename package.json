@@ -1,7 +1,7 @@
 {
   "name": "dsh-codex-explorer",
-  "version": "0.2.1",
-  "description": "DSH web plugin: a Codex-style filesystem explorer tab for dsh-better-sidebar — browse the WHOLE disk (no workspace fence) and open any file the agent drops outside the session cwd. Previews: Markdown, Word/Excel/PowerPoint (docx/xls(x)/csv/ods/pptx), source code with syntax highlighting, images, PDF, HTML sandbox, audio/video.",
+  "version": "0.3.0",
+  "description": "DSH web plugin: a Codex-style filesystem explorer tab for dsh-better-sidebar — browse the WHOLE disk (no workspace fence) and open/edit any file the agent drops outside the session cwd. Previews: Markdown, Word/PowerPoint (rendered to PDF with the local Office app), Excel (xlsx/xls/csv/ods), source code with VSCode-style syntax highlighting, images, PDF, HTML sandbox, audio/video. Text files and Markdown are editable in place (Ctrl+S, mtime conflict guard).",
   "type": "module",
   "main": "lib/index.js",
   "exports": {

@@ -56,4 +56,26 @@ const nodes = mdInline('a **b** `c` *d*', 'D:/x', 's')
 console.log('[inline] nodes:', nodes.length, '| has strong:', nodes.some(n => n && n.type === 'strong'), '| has code:', nodes.some(n => n && n.type === 'code'), '| has em:', nodes.some(n => n && n.type === 'em'))
 if (nodes.length < 6) { console.error('FAIL: inline parse lost tokens'); process.exit(1) }
 
+// 4. Setext headings: text underlined with = (h1) or - (h2).
+const setext = mdBlocks(['Title line', '======', 'Body text', '---', 'after'].join('\n').split('\n'), 'D:/x', 'x')
+const kinds = setext.map(b => b.type)
+console.log('[setext] kinds:', kinds.join(','))
+if (!(kinds.includes('h1') && kinds.includes('h2') && kinds.includes('p'))) {
+  console.error('FAIL: setext headings not parsed: ' + kinds.join(','))
+  process.exit(1)
+}
+
+// 5. Fenced code block keeps its body verbatim (highlighting is async client-side).
+const fenced = mdBlocks(['```python', 'def f():', '  return "x<y"', '```'].join('\n').split('\n'), 'D:/x', 'f')
+const fenceEl = fenced[0]
+const fenceText = JSON.stringify(fenceEl)
+console.log('[fence] component:', typeof fenceEl.type === 'function' ? 'MdCodeBlock' : fenceEl.type, '| keeps body:', fenceText.includes('def f():'))
+if (typeof fenceEl.type !== 'function' || !fenceText.includes('def f():')) { console.error('FAIL: fence body lost'); process.exit(1) }
+
+// 6. Nested list with markers survives (the CSS keeps list-style explicit).
+const nested = mdBlocks(['- a', '  - a1', '- b'].join('\n').split('\n'), 'D:/x', 'n')
+const nestedText = JSON.stringify(nested)
+console.log('[nested list] ul count:', (nestedText.match(/"ul"/g) || []).length, '| items:', (nestedText.match(/"li"/g) || []).length)
+if ((nestedText.match(/"li"/g) || []).length < 3) { console.error('FAIL: nested list lost items'); process.exit(1) }
+
 console.log('PASS: markdown renderer regression clean')
