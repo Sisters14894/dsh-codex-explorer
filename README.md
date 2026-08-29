@@ -31,66 +31,91 @@ DSH（DeepSeek Harness）桌面端的「Codex 风格资源管理器」插件：�
   trustedHosts / 同源标记），且**只读**——没有任何写文件的路由。
   vendored 库通过 `/codexfs/vendor/<名称>` 白名单路由提供（无路径拼接）。
 
-## 安装（desktop profile）
+## 安装
 
-### 背景：插件装在哪
+### 前置条件
 
-DSH 的插件不是独立程序，而是挂在 profile（配置集）下的 npm 包。desktop
-profile 位于 `C:\Users\Sis\.dsh\profiles\desktop`，它本身是一个 pnpm 项目：
+- 已安装 DSH Desktop（或可用 `dsh --profile <name>` 启动的环境），且目标
+  profile 的 `dsh.profile.bundles` 里**已包含 `dsh-better-sidebar`**
+  （本插件在它的工作台上注册标签页，没有它就没有落点）。
+- Node.js ≥ 20、pnpm（没有就 `npm i -g pnpm`）。
+- 其余依赖（信任围栏等）由 DSH 宿主自带，无需额外安装。
 
-- `package.json` 的 **`dependencies`** —— 声明装了哪些插件（`pnpm install`
-  负责放进 `node_modules`）；
-- 同文件里 **`dsh.profile.bundles`** 数组 —— 声明 DSH 启动时真正加载哪些
-  插件。**包在 node_modules 里 ≠ 会被加载**，两处都登记才会生效。
+### 第 0 步：拿到插件
 
-### 四步安装
+把本仓库 clone（或下载解压）到一个**固定位置**——下一步的 `link:` 依赖会
+指向这个路径，之后不要挪动、不要重命名目录：
 
-1. **在 profile 的 `package.json` 里登记依赖**（`link:` = 从本地文件夹创建
-   符号链接，不从 npm 下载；改插件源码重启即生效，无需发版）：
+```powershell
+git clone <本仓库地址> D:\plugins\dsh-codex-explorer
+# 下载 zip 解压也可以，记住解压后的完整路径即可
+```
 
-   ```jsonc
-   {
-     "dependencies": {
-       // …其他插件…
-       "dsh-better-sidebar": "^0.16.1",
-       "dsh-codex-explorer": "link:D:/Sis/Documents/github/dsh-codex-explorer"
-     },
-     "dsh": {
-       "profile": {
-         "bundles": [
-           "@deepseek-ai/dsh-base",
-           "@deepseek-ai/dsh-web-app",
-           "dsh-better-sidebar",
-           "dsh-codex-explorer",   // ← 放在 dsh-better-sidebar 之后：
-                                   //   本插件注册标签页依赖它的服务
-           // …其他插件…
-         ]
-       }
-     }
-   }
-   ```
+下文用 `D:\plugins\dsh-codex-explorer` 代称这个路径，请替换成你自己的。
 
-2. **安装**（让符号链接落地、更新 lockfile）：
+### 第 1 步：登记到 profile
 
-   ```powershell
-   cd $env:USERPROFILE\.dsh\profiles\desktop
-   pnpm install
-   ```
+打开 `C:\Users\<你>\.dsh\profiles\<profile>\package.json`（desktop 用户
+就是 `...\profiles\desktop\package.json`），改两处。
 
-3. **重启 DSH Desktop** —— 插件集合的变化只在启动时被扫描（源码改动可热
-   更，但新增/删除包必须重启）。
+① `dependencies` 加一行，`link:` 后面换成第 0 步的路径（用正斜杠）：
 
-4. **验证**：侧边栏 `+` 菜单里出现「资源管理器」即成功。排查可看
-   `%APPDATA%\DSH Desktop\logs\` 当天日志——bundle 未登记、补丁格式错误
-   都会在启动时大声报错。
+```jsonc
+"dependencies": {
+  // …已有插件…
+  "dsh-better-sidebar": "^0.16.1",                        // 必须已有
+  "dsh-codex-explorer": "link:D:/plugins/dsh-codex-explorer"
+}
+```
 
-### 其他 profile
+② `dsh.profile.bundles` 数组加一项，放在 `"dsh-better-sidebar"` 之后
+（本插件注册标签页依赖它的服务，顺序表达了这层关系）：
 
-tui / web profile 同理：把上面两处登记加到
-`~/.dsh/profiles/<名字>/package.json` 即可。要求该 profile 的 bundles 里
-包含 `dsh-better-sidebar`（本插件在其工作台上注册标签页）。
+```jsonc
+"dsh": {
+  "profile": {
+    "bundles": [
+      "…",
+      "dsh-better-sidebar",
+      "dsh-codex-explorer",
+      "…"
+    ]
+  }
+}
+```
 
-> 注意：本机已经装好，此节仅用于换机 / 重装后重建，或给其他 profile 启用。
+> 为什么两处都要写：`dependencies` 只负责"把包装进 node_modules"，
+> `bundles` 才决定"DSH 启动时加载哪些插件"。只改前者，包躺在磁盘上不生效；
+> 只改后者，启动时找不到包，日志会大声报错。
+
+### 第 2 步：安装并重启
+
+```powershell
+cd $env:USERPROFILE\.dsh\profiles\<profile>
+pnpm install
+```
+
+然后重启 DSH Desktop。之后修改插件源码无需重新安装，重启应用即生效
+（符号链接直指源码目录）；但新增/删除插件包必须重启才会被识别。
+
+### 第 3 步：验证
+
+右侧面板的 `+` 菜单里出现「**资源管理器**」即安装成功。没出现就查当天
+日志 `%APPDATA%\DSH Desktop\logs\`——bundle 未登记、link 路径写错、
+补丁格式问题都会在启动时报出明确错误。
+
+### 常见问题
+
+- **`+` 菜单里没有「资源管理器」**：依次检查 bundles 是否登记、
+  `pnpm install` 是否成功（`node_modules\dsh-codex-explorer` 应是一个
+  指向插件目录的符号链接）、是否重启了应用。
+- **挪动或重命名了插件目录**：更新 dependencies 里的 link 路径，重跑
+  第 2 步。
+- **启动报 `declares no dsh.bundle`**：bundles 登记了但包没装上（链接
+  断了），重跑第 2 步。
+- **发布到 npm 之后**（目前尚未发布，需从源码安装）：届时一条命令即可
+  `dsh plugin --profile desktop add dsh-codex-explorer`，CLI 会自动把包
+  追加进 bundles。
 
 ## 依赖
 
