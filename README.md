@@ -48,11 +48,21 @@ Markdown、代码和一切文本文件都能改。工具栏进编辑器，`Ctrl+
 - 已安装 DSH Desktop（或任意能 `dsh --profile <name>` 启动的环境），且目标
   profile 的 bundles 里已有 [dsh-better-sidebar](https://github.com/omdsh-dev/DSH-better-sidebar)
   ——本插件在它的工作台上注册标签页，没有它就没有落点
-- Node.js ≥ 20 和 pnpm
 
-### 从源码安装
+### 从 npm 安装（推荐）
 
-插件尚未发布到 npm，目前从源码装：
+```powershell
+dsh plugin --profile desktop add dsh-codex-explorer
+```
+
+CLI 会自动装包并把插件追加进 bundles。重启 DSH Desktop，侧边栏 `+` 菜单里出现
+「资源管理器」就是装好了。没出现的话查当天日志 `%APPDATA%\DSH Desktop\logs\`，
+启动日志会给出明确错误。
+
+### 从源码安装（开发方式）
+
+想改插件源码或抢先试用未发布的功能时，用 `link:` 依赖直指本地目录。需要
+Node.js ≥ 20 和 pnpm：
 
 1. clone 到一个固定位置。下一步的 `link:` 依赖会指向这个路径，装好后不要挪动或
    重命名目录。下文以 `D:\plugins\dsh-codex-explorer` 为例。
@@ -101,9 +111,6 @@ Markdown、代码和一切文本文件都能改。工具栏进编辑器，`Ctrl+
 4. 侧边栏 `+` 菜单里出现「资源管理器」就是装好了。没出现的话查当天日志
    `%APPDATA%\DSH Desktop\logs\`，bundle 未登记、link 路径写错都会在启动时报出
    明确错误。
-
-发布到 npm 之后（暂未发布），可以一条命令安装：
-`dsh plugin --profile desktop add dsh-codex-explorer`。
 
 ### 常见问题
 
