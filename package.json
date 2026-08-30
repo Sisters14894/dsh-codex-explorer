@@ -5,6 +5,14 @@
   "type": "module",
   "license": "MIT",
   "author": "Sisters14894 <Brody14894@outlook.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sisters14894/dsh-codex-explorer.git"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml"
+  ],
   "main": "lib/index.js",
   "exports": {
     ".": {
