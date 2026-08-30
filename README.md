@@ -17,12 +17,13 @@ DSH（DeepSeek Harness）桌面端的「Codex 风格资源管理器」插件：�
   - **Markdown**：内置渲染器（标题 / setext 下划线标题 / 列表 / 表格 / 代码块 /
     引用 / 任务列表 / 图片 / 链接），代码块按语言语法高亮；所有样式显式声明，
     不受宿主全局样式重置影响；可切换纯文本；
-  - **Word (.doc(x)) / PowerPoint (.ppt(x))**：优先调用**本机安装的
-    Office（Word / PowerPoint COM）转换为 PDF** 后按原文档版式分页显示——
-    效果与在 Office 里打开一致；结果按「路径+大小+mtime」缓存，二次打开秒开；
-    本机没有 Office 或转换失败时回退：docx 用
-    [docx-preview](https://github.com/VolodymyrBaydalka/docxjs) 内嵌渲染、
-    pptx 用逐页文字大纲（懒加载 vendored 库，首次打开才下载）；
+  - **Word (.docx)**：[docx-preview](https://github.com/VolodymyrBaydalka/docxjs) 0.4
+    按文档原样式分页渲染；
+  - **PowerPoint (.pptx)**：[@aiden0z/pptx-renderer](https://github.com/aiden0z/pptx-renderer)
+    高保真渲染真实幻灯片版式（背景 / 形状 / 文本框 / 图片 / 表格 / 图表 / SmartArt），
+    纯前端解析、无需安装 Office，打开即渲染；
+  - 以上 Office 渲染引擎（连同 SheetJS / highlight.js / JSZip）全部随客户端
+    包内置，打开文件零额外网络请求；
   - **Excel (.xlsx / .xlsm / .xls / .csv / .ods)**：[SheetJS](https://sheetjs.com)
     解析，工作表标签切换，前 500 行 × 60 列表格预览；
   - **程序代码**：VSCode 风格查看器——行号栏 + Light+/Dark+ 双主题语法高亮
@@ -37,10 +38,9 @@ DSH（DeepSeek Harness）桌面端的「Codex 风格资源管理器」插件：�
     拒绝保存并提示重新加载，不会静默覆盖别人的修改；
   - 单文件 8 MB 写入上限；只写已存在的常规文件。
 - 全部路由带与 `/api` 网关相同的浏览器信任围栏（loopback Host /
-  trustedHosts / 同源标记）。`write`（原子覆盖单个文本文件）与
-  `convert`（本机 Office 转 PDF，路径只作为进程参数传递、永不进 shell）
-  是仅有的两个变更型操作；vendored 库通过 `/codexfs/vendor/<名称>`
-  白名单路由提供（无路径拼接）。
+  trustedHosts / 同源标记）。`write`（原子覆盖单个文本文件）是唯一的
+  变更型操作；预览库已内置于客户端包，`/codexfs/vendor/<名称>`
+  白名单路由仅作后备加载（无路径拼接）。
 
 ## 安装
 
@@ -141,22 +141,19 @@ pnpm install
 | `list` | `{path}` → 目录条目（目录在前，各按名称排序，4000 条截断） |
 | `read` | `{path}` → 文本（NUL 探测二进制，返回 base64 head；带 `mtimeMs` 供写冲突检测） |
 | `write` | `{path, content, baseMtimeMs}` → 原子覆盖已存在的文本文件（8 MB 上限；mtime 不一致返回 409 `stale-file`） |
-| `convert` | `{path}` → doc(x)/ppt(x)/rtf 用本机 Office 转 PDF（按路径+大小+mtime 缓存，串行执行，90 s 超时） |
 | `reveal` | `{path}` → 资源管理器定位（win: `explorer /select`） |
 | `open` | `{path}` → 系统默认程序打开 |
-| `GET /codexfs/file?path=` | 媒体路由（图片 / PDF / HTML / 音视频 / Office 原始字节 / 转换出的 PDF） |
+| `GET /codexfs/file?path=` | 媒体路由（图片 / PDF / HTML / 音视频 / Office 原始字节；支持 Range 请求） |
 | `GET /codexfs/vendor/<名称>` | vendored 预览库（jszip / docx-preview / xlsx / hljs，白名单） |
 
-> Office 转 PDF 的实际转换由 `lib/office2pdf.ps1` 在子进程 PowerShell 中完成
-> （COM 自动化 Word / PowerPoint），需要本机安装 Microsoft Office；WPS 不提供
-> 这组 COM 接口，无 Office 时自动回退到内嵌预览。
 
 ## vendored 库许可
 
 | 库 | 版本 | 许可 |
 | --- | --- | --- |
+| @aiden0z/pptx-renderer | 1.2.4 | Apache-2.0 |
 | jszip | 3.10.1 | MIT / GPL-3.0 双许可 |
-| docx-preview | 0.3.5 | Apache-2.0 |
+| docx-preview | 0.4.0 | Apache-2.0 |
 | xlsx (SheetJS CE) | 0.18.5 | Apache-2.0 |
 | highlight.js | 11.9.0 | BSD-3-Clause |
 

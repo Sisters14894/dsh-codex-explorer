@@ -110,27 +110,7 @@ check('missing target refused (400)', res.statusCode === 400, `status ${res.stat
 res = await call('write', { path: scratch, content: 'x'.repeat(8 * 1024 * 1024 + 1) })
 check('oversized write refused (413)', res.statusCode === 413, `status ${res.statusCode}`)
 
-// 13. convert: guards (wrong extension / relative path)
-res = await call('convert', { path: file })
-check('convert rejects non-office ext (400)', res.statusCode === 400, JSON.parse(res.body).error?.code)
-res = await call('convert', { path: 'relative.docx' })
-check('convert rejects relative path (400)', res.statusCode === 400, `status ${res.statusCode}`)
-
 await rm(scratch, { force: true })
-
-// 14. real Office conversion — opt-in (launches local PowerPoint/Word).
-if (process.env.DSH_CONVERT_TEST === '1') {
-  const docxReal = 'D:' + BS + ['Sis', 'Documents', 'vscode', '论文', '本科生课程论文模板.docx'].join(BS)
-  const t0 = Date.now()
-  res = await call('convert', { path: docxReal })
-  const converted = JSON.parse(res.body)
-  const ms = Date.now() - t0
-  check('real docx→pdf conversion', converted.ok === true && converted.value?.pdf?.endsWith('.pdf'), `${ms}ms cached=${converted.value?.cached}`)
-  const pdfRes = makeRes()
-  await routes['/codexfs/file']({ method: 'GET', url: `/codexfs/file?path=${encodeURIComponent(converted.value?.pdf ?? '')}`, headers: { host: 'localhost:1234' } }, pdfRes)
-  const head = pdfRes.body ? pdfRes.body.subarray(0, 5).toString('latin1') : ''
-  check('converted pdf served with %PDF header', pdfRes.statusCode === 200 && head === '%PDF-', head)
-}
 
 console.log(failures === 0 ? 'PASS: smoke suite clean' : `FAIL: ${failures} smoke failure(s)`)
 process.exit(failures === 0 ? 0 : 1)
